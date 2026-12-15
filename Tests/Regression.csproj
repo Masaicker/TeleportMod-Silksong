@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Lib>..\bin\$(Configuration)\netstandard2.1</Lib>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Teleport.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="..\LocationStore.cs;..\Shortcut.cs;..\TeleportBindings.cs;..\MarkerLayout.cs;..\TeleportRequest.cs" />
+    <Reference Include="$(Lib)\UnityEngine.CoreModule.dll;$(Lib)\UnityEngine.InputLegacyModule.dll;$(Lib)\Assembly-CSharp.dll;$(Lib)\Newtonsoft.Json.dll;$(Lib)\BepInEx.dll;$(Lib)\UnityEngine.dll" />
+  </ItemGroup>
+</Project>

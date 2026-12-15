@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using InControl;
+using UnityEngine;
+
+internal enum ModAction
+{
+    Panel, Save1, Save2, Save3, Save4, Save5,
+    Load1, Load2, Load3, Load4, Load5,
+    Entry, Bench, Rescue, Clear, Quit
+}
+
+// 录入与执行共用按键表示。旧版手柄配置同时使用 InControl 和 Unity 的原始按钮号。
+internal readonly struct ModKey : IEquatable<ModKey>
+{
+    internal readonly KeyCode Key;
+    internal readonly InputControlType Control;
+    internal ModKey(KeyCode key) { Key = key; Control = 0; }
+    internal ModKey(InputControlType control) { Key = 0; Control = control; }
+    public bool Equals(ModKey other) => Key == other.Key && Control == other.Control;
+    public override bool Equals(object? obj) => obj is ModKey other && Equals(other);
+    public override int GetHashCode() => (int)Key * 1000 + (int)Control;
+    public override string ToString() => Control == 0 ? Key.ToString() : Control.ToString();
+
+    internal bool Pressed(bool down)
+    {
+        if (Control == 0) return down ? Input.GetKeyDown(Key) : Input.GetKey(Key);
+        var device = InputManager.ActiveDevice;
+        return device != null && device.IsAttached &&
+               (down ? device[Control].WasPressed : device[Control].IsPressed);
+    }
+
+    internal bool Modifier => Key == KeyCode.LeftControl || Key == KeyCode.RightControl ||
+        Key == KeyCode.LeftAlt || Key == KeyCode.RightAlt || Key == KeyCode.LeftShift || Key == KeyCode.RightShift;
+
+    internal string Label => ToString() switch
+    {
+        "LeftControl" => "Ctrl", "RightControl" => "R Ctrl", "LeftAlt" => "Alt", "RightAlt" => "R Alt",
+        "LeftShift" => "Shift", "RightShift" => "R Shift", "BackQuote" => "`", "Minus" => "-",
+        "LeftBumper" => "LB", "RightBumper" => "RB", "LeftTrigger" => "LT", "RightTrigger" => "RT",
+        "LeftStickButton" => "L3", "RightStickButton" => "R3",
+        "DPadUp" => "D-Pad ↑", "DPadDown" => "D-Pad ↓", "DPadLeft" => "D-Pad ←", "DPadRight" => "D-Pad →",
+        "Action1" => "A / Cross", "Action2" => "B / Circle", "Action3" => "X / Square", "Action4" => "Y / Triangle",
+        "JoystickButton0" => "Pad 0 (A)", "JoystickButton1" => "Pad 1 (B)",
+        "JoystickButton2" => "Pad 2 (X)", "JoystickButton3" => "Pad 3 (Y)",
+        "JoystickButton6" => "Pad 6 (Back)", "JoystickButton7" => "Pad 7 (Start)",
+        var name when name.StartsWith("Alpha") => name.Substring(5),
+        var name when name.StartsWith("JoystickButton") => "Pad " + name.Substring(14),
+        var name => name
+    };
+
+    internal static bool TryParse(string name, bool pad, out ModKey key)
+    {
+        key = default;
+        if (string.IsNullOrWhiteSpace(name) || !char.IsLetter(name[0]) || name.Contains(",")) return false;
+        if (pad && Enum.TryParse(name, true, out InputControlType control) &&
+            (control >= InputControlType.LeftStickUp && control <= InputControlType.Action4 ||
+             control >= InputControlType.Back && control <= InputControlType.Guide))
+        {
+            key = new ModKey(control);
+            return true;
+        }
+        if (!Enum.TryParse(name, true, out KeyCode code) || !Enum.IsDefined(typeof(KeyCode), code) ||
+            code == KeyCode.None || (pad ? code < KeyCode.JoystickButton0 || code > KeyCode.JoystickButton19
+                                       : code >= KeyCode.JoystickButton0)) return false;
+        key = new ModKey(code);
+        return true;
+    }
+}
+
+internal sealed class Shortcut
+{
+    internal readonly ModKey[] Keys;
+    internal readonly string Label;
+    internal Shortcut(params ModKey[] keys)
+    {
+        Keys = keys;
+        Label = keys.Length == 0 ? "—" : string.Join(" + ", keys.Select(k => k.Label));
+    }
+
+    internal bool BothSticks => Keys.Length == 2 && (
+        Keys[0].Control == InputControlType.LeftStickButton && Keys[1].Control == InputControlType.RightStickButton ||
+        Keys[1].Control == InputControlType.LeftStickButton && Keys[0].Control == InputControlType.RightStickButton);
+
+    internal bool Triggered()
+    {
+        // 双摇杆同时按下时，两键到达的先后可能差一帧。旧版存取组合仍由末键触发。
+        if (BothSticks)
+            return Keys[0].Pressed(false) && Keys[1].Pressed(false) &&
+                   (Keys[0].Pressed(true) || Keys[1].Pressed(true));
+        if (Keys.Length == 0 || !Keys[Keys.Length - 1].Pressed(true)) return false;
+        for (int i = 0; i < Keys.Length - 1; i++)
+            if (!Keys[i].Pressed(false)) return false;
+        return true;
+    }
+
+    public override string ToString() => string.Join("+", Keys.Select(k => k.ToString()));
+
+    internal bool UnsafeSingleKey(ModAction action) =>
+        Keys.Length == 1 && (action == ModAction.Clear || action == ModAction.Quit);
+
+    internal static Shortcut? Parse(string text, bool pad)
+    {
+        if (text == "-") return new Shortcut();
+        string[] parts = text.Split('+');
+        if (parts.Length > 3) return null;
+        var keys = new ModKey[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+            if (!ModKey.TryParse(parts[i].Trim(), pad, out keys[i]) || Array.IndexOf(keys, keys[i], 0, i) >= 0)
+                return null;
+        return new Shortcut(keys);
+    }
+
+    internal bool Conflicts(Shortcut other, bool gamepad = false)
+    {
+        if (Keys.Length == 0 || other.Keys.Length == 0) return false;
+        // 同一个末键可以配不同的手柄修饰键，Read 会优先执行最长组合。
+        // 单键若在另一组合中充当修饰键，按下时会提前触发，仍需阻止。
+        if (gamepad && Keys.Length != other.Keys.Length && Keys[Keys.Length - 1].Equals(other.Keys[other.Keys.Length - 1]))
+            return false;
+        return Keys.All(other.Keys.Contains) || other.Keys.All(Keys.Contains);
+    }
+}
+
+// 只在设置页录入期间轮询。松开第一个键后结束，不把打开对话框的点击算进去。
+internal sealed class KeyCapture
+{
+    private static readonly ModKey[] Keyboard = Enum.GetValues(typeof(KeyCode)).Cast<KeyCode>()
+        .Where(k => k > KeyCode.None && k < KeyCode.Mouse0 && k != KeyCode.Escape)
+        .Distinct().Select(k => new ModKey(k)).OrderByDescending(k => k.Modifier).ToArray();
+    private static readonly ModKey[] Pad = new[]
+    {
+        InputControlType.LeftBumper, InputControlType.RightBumper, InputControlType.LeftTrigger,
+        InputControlType.RightTrigger, InputControlType.LeftStickButton, InputControlType.RightStickButton,
+        InputControlType.Start, InputControlType.Back, InputControlType.Select, InputControlType.Options,
+        InputControlType.Menu, InputControlType.View, InputControlType.Share, InputControlType.Plus, InputControlType.Minus,
+        InputControlType.DPadUp, InputControlType.DPadDown, InputControlType.DPadLeft, InputControlType.DPadRight,
+        InputControlType.Action1, InputControlType.Action2, InputControlType.Action3, InputControlType.Action4
+    }.Select(c => new ModKey(c)).ToArray();
+    private static readonly ModKey[] RawPad = Enumerable.Range(0, 20)
+        .Select(i => new ModKey(KeyCode.JoystickButton0 + i)).ToArray();
+
+    private readonly List<ModKey> keys = new List<ModKey>();
+    private bool ready;
+    private InputDevice? recordedDevice;
+    internal bool Disconnected => recordedDevice != null &&
+        (!recordedDevice.IsAttached || recordedDevice != InputManager.ActiveDevice);
+    private int previewCount;
+    internal string? GameAction { get; private set; }
+    internal ModAction? PadConflict { get; private set; }
+    internal string Preview { get; private set; } = "";
+    internal bool TooMany => keys.Count > 3;
+
+    internal Shortcut? Poll(TeleportBindings bindings, TeleportBindings.Binding edited, HeroActions actions)
+    {
+        bool pad = edited.Pad;
+        if (!ready)
+        {
+            var device = InputManager.ActiveDevice;
+            ready = !pad ? !Keyboard.Any(k => k.Pressed(false)) :
+                device != null && device.IsAttached && device.IsKnown ? !Pad.Any(k => k.Pressed(false)) :
+                !RawPad.Any(k => k.Pressed(false));
+            return null;
+        }
+        int before = keys.Count;
+        // 点击“更改”时手柄可能尚未成为活动设备，收到第一个按键后再锁定设备。
+        if (pad)
+        {
+            var device = InputManager.ActiveDevice;
+            if (device != null && device.IsAttached && (before == 0 || recordedDevice != null))
+            {
+                foreach (var key in Pad)
+                    if (key.Pressed(false) && !keys.Contains(key)) keys.Add(key);
+                if (keys.Count > 0) recordedDevice = device;
+            }
+            // 同一个物理按钮可能在相邻帧通过两个 API 上报，一次录入只用一种来源。
+            if (recordedDevice == null)
+                foreach (var key in RawPad)
+                    if (key.Pressed(false) && !keys.Contains(key)) keys.Add(key);
+        }
+        else
+        {
+            foreach (var key in Keyboard)
+                if (key.Pressed(true) && !keys.Contains(key)) keys.Add(key);
+        }
+        if (keys.Count == 0 || TooMany) return null;
+        if (previewCount != keys.Count)
+        {
+            previewCount = keys.Count;
+            Preview = string.Join(" + ", keys.Select(k => k.Label));
+            // 录入时两套输入源都能读到，借此识别旧编号和新命名按键之间的冲突。
+            if (pad) PadConflict = bindings.HeldConflict(edited, keys.Count);
+            GameAction = null;
+            foreach (var action in actions.Actions)
+            {
+                if (action.Bindings.Any(b => pad
+                    ? b is DeviceBindingSource source && keys.Any(k => k.Control == source.Control)
+                    : b is KeyBindingSource && b.GetState(InputManager.ActiveDevice)))
+                {
+                    GameAction = action.Name;
+                    break;
+                }
+            }
+        }
+        if (keys.All(k => k.Pressed(false))) return null;
+        return new Shortcut(keys.ToArray());
+    }
+}

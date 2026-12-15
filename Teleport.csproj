@@ -1,12 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFramework>netstandard2.1</TargetFramework>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
-        <Version>1.2.2</Version>
-        <AssemblyVersion>1.2.2.0</AssemblyVersion>
-        <FileVersion>1.2.2.0</FileVersion>
+        <Version>1.3.0</Version>
+        <AssemblyVersion>1.3.0.0</AssemblyVersion>
+        <FileVersion>1.3.0.0</FileVersion>
         <AssemblyTitle>Teleport Mod</AssemblyTitle>
         <AssemblyDescription>A simple teleportation mod for Hollow Knight: Silksong</AssemblyDescription>
         <Product>Teleport Mod</Product>
@@ -14,56 +14,79 @@
         <Copyright>Copyright © 2025 Masaicker</Copyright>
         <Author>Mhz</Author>
         <Description>A simple teleportation mod for Hollow Knight: Silksong</Description>
+        <GameDir Condition="'$(GameDir)' == ''">E:\Steam\steamapps\common\Hollow Knight Silksong</GameDir>
+        <Managed>$(GameDir)\Hollow Knight Silksong_Data\Managed</Managed>
+        <BepInExCore Condition="'$(BepInExCore)' == '' and Exists('$(GameDir)\BepInEx\core\BepInEx.dll')">$(GameDir)\BepInEx\core</BepInExCore>
+        <BepInExCore Condition="'$(BepInExCore)' == ''">..\..\..\Gale\Game\hollow-knight-silksong\profiles\Default\BepInEx\core</BepInExCore>
     </PropertyGroup>
 
     <ItemGroup>
+      <Compile Remove="Tests\**\*.cs" />
+      <EmbeddedResource Include="Art\Button.png;Art\Focus.png;Art\MapBadge.png;Art\MapTip.png;Art\Bench.png;Art\rotate-ccw.png;Art\feather.png;Art\plus.png;Art\map-pin.png;Art\chevron-left.png;Art\chevron-right.png;Art\sliders-horizontal.png;Art\triangle-alert.png;Art\x.png"
+                        LogicalName="Teleport.Art.%(Filename)%(Extension)" />
+      <EmbeddedResource Include="Art\LUCIDE-LICENSE.txt" LogicalName="Teleport.LUCIDE-LICENSE.txt" />
+      <Reference Include="UnityEngine.ImageConversionModule">
+        <HintPath>$(Managed)\UnityEngine.ImageConversionModule.dll</HintPath>
+      </Reference>
+      <Reference Include="TeamCherry.NestedFadeGroup">
+        <HintPath>$(Managed)\TeamCherry.NestedFadeGroup.dll</HintPath>
+      </Reference>
+      <Reference Include="TeamCherry.TK2D">
+        <HintPath>$(Managed)\TeamCherry.TK2D.dll</HintPath>
+      </Reference>
+      <Reference Include="TeamCherry.Localization">
+        <HintPath>$(Managed)\TeamCherry.Localization.dll</HintPath>
+      </Reference>
       <Reference Include="0Harmony">
-        <HintPath>..\..\..\Gale\Game\hollow-knight-silksong\profiles\Default\BepInEx\core\0Harmony.dll</HintPath>
+        <HintPath>$(BepInExCore)\0Harmony.dll</HintPath>
       </Reference>
       <Reference Include="Assembly-CSharp">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\Assembly-CSharp.dll</HintPath>
+        <HintPath>$(Managed)\Assembly-CSharp.dll</HintPath>
       </Reference>
       <Reference Include="BepInEx">
-        <HintPath>..\..\..\Gale\Game\hollow-knight-silksong\profiles\Default\BepInEx\core\BepInEx.dll</HintPath>
+        <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
       </Reference>
       <Reference Include="Newtonsoft.Json">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\Newtonsoft.Json.dll</HintPath>
+        <HintPath>$(Managed)\Newtonsoft.Json.dll</HintPath>
       </Reference>
       <Reference Include="Unity.TextMeshPro">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+        <HintPath>$(Managed)\Unity.TextMeshPro.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.AudioModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.AudioModule.dll</HintPath>
+      </Reference>
+      <Reference Include="UnityEngine.AnimationModule">
+        <HintPath>$(Managed)\UnityEngine.AnimationModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.CoreModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.CoreModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.InputLegacyModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.InputLegacyModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.Physics2DModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.Physics2DModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.Physics2DModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.TextRenderingModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.TextRenderingModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.UI">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.UI.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.UI.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.UIModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.UIModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.UnityWebRequestAudioModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.UnityWebRequestModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.UnityWebRequestModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.UnityWebRequestModule.dll</HintPath>
       </Reference>
       <Reference Include="UnityEngine.UnityWebRequestWWWModule">
-        <HintPath>E:\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\UnityEngine.UnityWebRequestWWWModule.dll</HintPath>
+        <HintPath>$(Managed)\UnityEngine.UnityWebRequestWWWModule.dll</HintPath>
       </Reference>
     </ItemGroup>
 </Project>

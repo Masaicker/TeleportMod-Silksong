@@ -1,3 +1,15 @@
+# v1.3.0
+
+* 重做传送面板，分开显示快捷栏和「我的位置」。按 F6 或 L3 + R3 打开，保留 Ctrl + 反引号。
+* 在 Esc 菜单的「传送设置」中直接改键，调整图钉、音效和日志。沿用旧配置，单项改键互不影响。
+* 已解锁地图显示 1–5 号快捷位。图钉随地图淡入、裁切和合并，缩放时避免重复显示。
+* 保留旧坐标格式，增加写入校验、备份和只读保护。清空前需确认。死亡、重生或切图中断时取消过期定位。
+
+* Open the redesigned panel with F6, L3 + R3 or the original Ctrl + backquote. Quick slots and My locations have separate tabs.
+* Rebind keyboard and gamepad controls and adjust pins, sounds and logging in Teleport settings from the pause menu. Existing bindings carry over.
+* See quick slots 1–5 on unlocked maps. Pins follow map fades and borders, group when close together and avoid duplicates during zoom.
+* Keep existing locations with validated writes, backups and read-only protection. Clearing requires confirmation. Death, respawn and interrupted transitions cancel stale position changes.
+
 # v1.2.2
 * 在特定剧情场景中禁止使用传送功能
 * Teleport disabled in certain cutscene scenarios
