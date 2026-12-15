@@ -22,7 +22,7 @@ Use the mouse, arrow keys or D-pad to navigate. Press Enter to confirm and Esc t
 
 ## Default controls
 
-| Action | Keyboard | Gamepad (common layout) |
+| Action | Keyboard | Gamepad (Xbox 360 example) |
 |---|---|---|
 | Open panel | F6 or Ctrl + backquote | L3 + R3 |
 | Save to a quick slot, **overwrites immediately** | Left Ctrl + 1–5 | LB + Start + slot |
@@ -30,10 +30,18 @@ Use the mouse, arrow keys or D-pad to navigate. Press Enter to confirm and Esc t
 | Cycle entrances in the current room | Left Alt + 6 | LB + RB + Y |
 | Return to the last bench | Left Alt + 7 | LB + RB + B |
 | Emergency warp to the starting town station | Left Alt + minus | LB + RB + X |
-| Clear all locations after confirmation | Left Alt + 0 | LB + Select + Start |
+| Clear all locations after confirmation | Left Alt + 0 | LB + Back + Start |
 | Return to the main menu **without saving** | Left Ctrl + F9 | Unbound |
 
-Use the keyboard's number row. Slots 1–5 use D-pad up, down, left, right and A respectively. Button mappings vary by controller and driver.
+Use the keyboard's number row. Slots 1–4 use D-pad up, down, left and right respectively. Slot 5 uses the bottom face button.
+
+Controllers share bindings by button position. The menu shows the layout the game detects. If Steam Input emulates an Xbox controller, you'll see Xbox labels.
+
+| Controller | Face buttons (bottom, right, left, top) | Save to slot 5 | Warp to slot 5 |
+|---|---|---|---|
+| PS4 / PS5 | × ○ □ △ | L1 + Options + × | L1 + R1 + × |
+| Xbox One / Series | A B X Y | LB + Menu + A | LB + RB + A |
+| Switch Pro | B A Y X | L + Plus + B | L + R + B |
 
 ## Settings and bindings
 
@@ -59,5 +67,7 @@ Press **Esc** and select **Teleport settings** to adjust map pins, gamepad short
 Locations are stored in `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight Silksong\TeleportMod\savedata.json`. Each update keeps the previous file as `savedata.json.bak`. If loading fails, the mod switches to read-only mode. To restore, quit the game, keep separate copies of both files, then copy a verified backup to `savedata.json`.
 
 Settings use `BepInEx\config\Mhz.TeleportMod.cfg`. **Apply** creates a backup first. After manual edits, reopen settings or restart the game. In `[Keyboard shortcuts]` and `[Gamepad shortcuts]`, leave a value blank to inherit the original binding or use `-` to unbind it.
+
+Valid per-action settings take priority over shared legacy keys. Legacy fields that match their factory numbers follow the layout above. Custom numbers still use the original button index and appear as `Pad 12`, for example. To make those shortcuts portable, record them again under **Gamepad bindings** and select **Apply**.
 
 The mod uses [Lucide](https://lucide.dev/) icons. The DLL includes the [license notices](https://github.com/Masaicker/TeleportMod-Silksong/blob/main/Art/LUCIDE-LICENSE.txt).

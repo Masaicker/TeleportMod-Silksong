@@ -1,3 +1,11 @@
+# v1.3.2
+
+* 修复部分手柄右侧四键识别错位的问题。改键预览和设置菜单会按游戏识别到的 PlayStation、Xbox 或 Switch Pro 手柄显示键名。
+* 新版单项改键和解绑优先，留空时继承旧 CFG。旧版默认键位随手柄切换，自定义按钮编号保留原值。Steam Input 模拟 Xbox 时会显示 Xbox 键名。
+
+* Fixed mismatched face buttons on some controllers. Binding previews and settings now show the PlayStation, Xbox or Switch Pro layout detected by the game.
+* Per-action bindings and explicit unbinds take priority. Blank entries inherit the old CFG. Legacy defaults follow button positions across controllers, while custom button numbers stay unchanged. Steam Input in Xbox emulation mode shows Xbox labels.
+
 # v1.3.1
 
 * 修复游泳或水上冲刺时读取同一场景的陆地存点，角色被拉回水面的问题。已有存点无需重新保存。

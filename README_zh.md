@@ -22,7 +22,7 @@
 
 ## 默认按键
 
-| 操作 | 键盘 | 手柄（常见布局） |
+| 操作 | 键盘 | 手柄（以 Xbox 360 为例） |
 |---|---|---|
 | 打开传送面板 | F6 或 Ctrl + 反引号 | L3 + R3 |
 | 保存到快捷位，**直接覆盖** | 左 Ctrl + 1–5 | LB + Start + 槽位键 |
@@ -30,10 +30,18 @@
 | 安全重生，轮换当前房间入口 | 左 Alt + 6 | LB + RB + Y |
 | 回到上次休息的椅子 | 左 Alt + 7 | LB + RB + B |
 | 紧急传送到初始小镇车站 | 左 Alt + 减号 | LB + RB + X |
-| 清空全部坐标，需确认 | 左 Alt + 0 | LB + Select + Start |
+| 清空全部坐标，需确认 | 左 Alt + 0 | LB + Back + Start |
 | 返回主菜单，**不保存游戏进度** | 左 Ctrl + F9 | 未绑定 |
 
-数字键使用主键盘上排。手柄 1–5 号槽位依次对应十字键上、下、左、右和 A。实际按钮因手柄和驱动而异。
+数字键使用主键盘上排。手柄 1–4 号槽位依次对应十字键上、下、左、右，第 5 槽使用右侧四键中最下方的键。
+
+不同手柄共用一套按键位置。菜单按游戏识别到的手柄显示键名。如果 Steam Input 把手柄模拟成 Xbox，菜单也会显示 Xbox 键名。
+
+| 手柄 | 右侧四键（下、右、左、上） | 保存到第 5 槽 | 传送到第 5 槽 |
+|---|---|---|---|
+| PS4 / PS5 | × ○ □ △ | L1 + Options + × | L1 + R1 + × |
+| Xbox One / Series | A B X Y | LB + Menu + A | LB + RB + A |
+| Switch Pro | B A Y X | L + Plus + B | L + R + B |
 
 ## 设置与改键
 
@@ -59,5 +67,7 @@
 坐标文件位于 `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight Silksong\TeleportMod\savedata.json`。写入时保留前一版 `savedata.json.bak`。读取异常时模组进入只读模式。恢复时先退出游戏，另存两份文件，再将确认有效的备份复制为 `savedata.json`。
 
 设置保存在 `BepInEx\config\Mhz.TeleportMod.cfg`，应用前自动备份。手动编辑后重新进入设置或重启游戏。单项改键在 `[Keyboard shortcuts]` 和 `[Gamepad shortcuts]` 中，留空继承旧组合，`-` 表示解绑。
+
+新版有效的单项设置优先于旧 CFG 的共享按键。旧字段中与出厂值相同的按钮编号按上表适配，改过的编号继续按原编号触发，显示为 `Pad 12` 等。想让这些键也跟随手柄切换，可在「手柄改键」中重新录入并应用。
 
 模组使用 [Lucide](https://lucide.dev/) 图标，[许可声明](https://github.com/Masaicker/TeleportMod-Silksong/blob/main/Art/LUCIDE-LICENSE.txt)已嵌入 DLL。

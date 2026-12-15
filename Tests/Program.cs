@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using GlobalEnums;
+using InControl;
 using UnityEngine;
 using static TeleportMod;
 
@@ -58,8 +59,29 @@ Check(Parse("LeftControl+Alpha1").Conflicts(Parse("Alpha1")) && !Parse("LeftCont
 Check(Parse("RightControl+BackQuote").Conflicts(Parse("BackQuote+RightControl")) && TeleportBindings.Reserved(Parse("BackQuote")), "backup shortcut reserved");
 Check(Shortcut.Parse("X+X",false) == null && Shortcut.Parse("LeftBumper",false) == null &&
     Shortcut.Parse("JoystickButton0", false) == null && Shortcut.Parse("JoystickButton20",true) == null, "reject duplicate and invalid keys");
-Check(Parse("LeftBumper+RightBumper+RightStickButton",true).Label == "LB + RB + R3" &&
+Check(Parse("LeftBumper+RightBumper+RightStickButton",true).Label() == "LB + RB + R3" &&
     Parse("LeftBumper+JoystickButton7+LeftStickUp",true).Keys.Length == 3, "gamepad legacy inputs");
+
+const InputDeviceStyle ps5 = InputDeviceStyle.PlayStation5;
+const InputDeviceStyle xbox = InputDeviceStyle.XboxSeriesX;
+const InputDeviceStyle pro = InputDeviceStyle.NintendoSwitch;
+var faces = Enumerable.Range(1, 4).Select(i => Parse("Action" + i, true)).ToArray();
+string Faces(InputDeviceStyle style) => string.Join("", faces.Select(s => s.Label(style)));
+Check(Faces(ps5) == "×○□△" && Faces(xbox) == "ABXY" && Faces(pro) == "BAYX",
+    "same face controls follow PS5, Xbox and Switch layouts");
+Check(faces.Select(s => s.Label(ps5, false)).SequenceEqual(new[] { "Cross", "Circle", "Square", "Triangle" }),
+    "PlayStation buttons remain readable when the menu font lacks symbols");
+var options = Parse("LeftBumper+Options+Action1", true);
+Check(options.Label(ps5) == "L1 + Options + ×" && options.Label(xbox) == "LB + Menu + A" &&
+    options.Label(pro) == "L + Plus + B" && options.ToString() == "LeftBumper+RightCommand+Action1",
+    "v1.3 Options binding follows controller changes without changing the saved position");
+Check(options.Conflicts(Parse("LeftBumper+Start+Action1", true), true) &&
+    options.Conflicts(Parse("LeftBumper+Plus+Action1", true), true) &&
+    Shortcut.Parse("Menu+Options", true) == null, "command aliases cannot bypass conflict or duplicate detection");
+var clear = Parse("LeftBumper+Back+Start", true);
+Check(clear.Label(ps5) == "L1 + Create + Options" && clear.Label(InputDeviceStyle.PlayStation4) == "L1 + Share + Options" &&
+    clear.Label(xbox) == "LB + View + Menu" && clear.Label(pro) == "L + Minus + Plus" &&
+    clear.Label(InputDeviceStyle.Xbox360) == "LB + Back + Start", "both system keys match each device");
 
 var defaultLoad = Parse("LeftBumper+RightBumper+DPadUp", true);
 Check(!defaultLoad.Conflicts(Parse("DPadUp", true), true) &&
@@ -132,6 +154,65 @@ Check(settings.VolumeDraft == .5f && !settings.AlternateDraft && !settings.Loggi
 var save = settings.Get(ModAction.Save1, false);
 Check(save.Current.ToString() == "LeftControl+Q", "legacy cfg inherited");
 Check(settings.HasCustomLegacy(false) && !settings.HasCustomLegacy(true), "offer legacy keys only for a customized device");
+Check(new[] { ModAction.Load5, ModAction.Bench, ModAction.Rescue, ModAction.Entry }
+    .Select(a => settings.Get(a, true).Current.ToString()).SequenceEqual(faces.Select(s => "LeftBumper+RightBumper+" + s)) &&
+    settings.Get(ModAction.Save5, true).Current.ToString() == options.ToString() &&
+    settings.Get(ModAction.Clear, true).Current.ToString() == clear.ToString(), "factory gamepad bindings use logical buttons");
+
+string padCfg = Path.Combine(root, "gamepad.cfg");
+TeleportBindings LoadPad() => new(new ConfigFile(padCfg, false) { SaveOnConfigSet = false });
+const string oldPad = """
+[手柄存档槽按键 | Gamepad Slot Keys]
+手柄存档槽1 | Gamepad Slot 1 = JoystickButton12
+手柄存档槽5 | Gamepad Slot 5 = JoystickButton0
+[手柄修饰键 | Gamepad Modifiers]
+保存触发键 | Save Trigger = JoystickButton7
+传送修饰键1 | Teleport Modifier 1 = LeftTrigger
+[手柄特殊功能 | Gamepad Special]
+椅子传送按键 | Bench Teleport = JoystickButton0
+""";
+File.WriteAllText(padCfg, oldPad);
+var oldBindings = LoadPad();
+Check(oldBindings.Get(ModAction.Save1, true).Current.Label(ps5) == "L1 + Options + Pad 12" &&
+    oldBindings.Get(ModAction.Load1, true).Current.Label(ps5) == "L2 + R1 + Pad 12" &&
+    oldBindings.Get(ModAction.Bench, true).Current.Label(ps5) == "L2 + R1 + Pad 0" &&
+    oldBindings.Get(ModAction.Load5, true).Current.Label(ps5) == "L2 + R1 + ×" &&
+    oldBindings.HasCustomLegacy(true) && File.ReadAllText(padCfg) == oldPad,
+    "v1.2 custom numbers and modifiers survive alongside positional defaults without rewriting cfg");
+File.AppendAllText(padCfg, """
+
+[Gamepad shortcuts]
+Save1 = LeftBumper+Options+Action4
+Save5 = LeftBumper+Options+Action1
+Load5 =
+Bench = -
+Rescue = JoystickButton2
+""");
+var mixed = LoadPad();
+Check(mixed.Get(ModAction.Save1, true).Current.Label(ps5) == "L1 + Options + △" &&
+    mixed.Get(ModAction.Load1, true).Current.Label(ps5) == "L2 + R1 + Pad 12" &&
+    mixed.Get(ModAction.Save5, true).Current.Label(ps5) == "L1 + Options + ×" &&
+    mixed.Get(ModAction.Load5, true).Current.Label(ps5) == "L2 + R1 + ×" &&
+    mixed.Get(ModAction.Bench, true).Current.Keys.Length == 0 &&
+    mixed.Get(ModAction.Rescue, true).Current.ToString() == "JoystickButton2", "per-action overrides, unbinds and blank inheritance");
+mixed.Get(ModAction.Save1, true).Draft = Parse("RightTrigger+Create+Action3", true);
+mixed.Apply();
+var rebound = LoadPad();
+Check(rebound.Get(ModAction.Save1, true).Override.Value == "RightTrigger+LeftCommand+Action3" &&
+    rebound.Get(ModAction.Save1, true).Current.Label(pro) == "ZR + Minus + Y" &&
+    rebound.Get(ModAction.Save5, true).Override.Value == "LeftBumper+Options+Action1" &&
+    rebound.Get(ModAction.Bench, true).Current.Keys.Length == 0, "only the edited action is saved in portable form");
+rebound.ResetPage(true, false);
+rebound.Apply();
+var padDefaults = LoadPad();
+Check(padDefaults.Get(ModAction.Load5, true).Current.Label(ps5) == "L1 + R1 + ×" &&
+    padDefaults.Get(ModAction.Bench, true).Current.Label(ps5) == "L1 + R1 + ○", "factory reset overrides custom legacy gamepad fields");
+padDefaults.ResetPage(true, true);
+padDefaults.Apply();
+var restoredPad = LoadPad();
+Check(restoredPad.Get(ModAction.Save1, true).Current.Label(ps5) == "L1 + Options + Pad 12" &&
+    restoredPad.Get(ModAction.Bench, true).Current.Label(ps5) == "L2 + R1 + Pad 0", "restore old gamepad fields after reset and restart");
+
 save.Draft = Parse("RightShift+K");
 settings.Discard();
 Check(save.Current == save.Draft && !settings.Changed, "draft discarded");
@@ -149,7 +230,7 @@ string external = Path.Combine(root, "external.cfg");
 File.WriteAllText(external, "[Gamepad shortcuts]\nPanel = RightStickButton\n[Markers]\nMap = false\n");
 var externalBindings = new TeleportBindings(new ConfigFile(external, false) { SaveOnConfigSet = false });
 var externalPanel = externalBindings.Get(ModAction.Panel, true);
-Check(externalPanel.Current.Label == "R3" && !externalBindings.MapPins, "gamepad and map cfg values respected");
+Check(externalPanel.Current.Label() == "R3" && !externalBindings.MapPins, "gamepad and map cfg values respected");
 File.WriteAllText(external, "[Gamepad shortcuts]\nPanel = LeftStickButton\n[Markers]\nMap = true\n");
 File.SetLastWriteTimeUtc(external, DateTime.UtcNow.AddSeconds(-5));
 externalBindings.PadDraft = false;
@@ -158,7 +239,7 @@ try { externalBindings.Apply(); } catch (IOException) { conflictBlocked = true; 
 Check(conflictBlocked && File.ReadAllText(external).Contains("Map = true"), "external cfg edit survives pending UI changes");
 externalBindings.Discard();
 externalBindings.ReloadSettings();
-Check(externalBindings.MapDraft && externalPanel.Current.Label == "L3", "reopening settings reads cfg");
+Check(externalBindings.MapDraft && externalPanel.Current.Label() == "L3", "reopening settings reads cfg");
 
 var trip = new TeleportRequest("Bay_Island_Test", null);
 Check(trip.Load.EntryGateName == "left1" && !trip.Load.EntrySkip &&
@@ -186,9 +267,9 @@ foreach (var bad in new[] { legacy.Replace("291.9", "\"NaN\""), legacy.Replace("
     broken.Load(_ => {});
     Check(broken.ReadOnly && File.ReadAllText(invalid) == bad, "invalid coordinate file protected");
 }
-Check(saved.Get(ModAction.Panel, true).Current.Label == "L3 + R3", "default panel requires both stick buttons");
+Check(saved.Get(ModAction.Panel, true).Current.Label() == "L3 + R3", "default panel requires both stick buttons");
 externalBindings.ResetPage(true, false);
-Check(externalPanel.Draft.Label == "L3 + R3" && externalPanel.Current.Label == "L3", "factory reset previews both sticks without changing custom L3");
+Check(externalPanel.Draft.Label() == "L3 + R3" && externalPanel.Current.Label() == "L3", "factory reset previews both sticks without changing custom L3");
 var padPanel = saved.Get(ModAction.Panel, true);
 var customPad = Parse("RightStickButton+DPadRight", true);
 padPanel.Draft = customPad;
@@ -219,7 +300,7 @@ custom.Discard();
 custom.ResetPage(false, false);
 custom.Apply();
 var factory = new TeleportBindings(new ConfigFile(occupied, false) { SaveOnConfigSet = false });
-Check(factory.Get(ModAction.Panel, false).Current.Label == "F6" &&
+Check(factory.Get(ModAction.Panel, false).Current.Label() == "F6" &&
     factory.Get(ModAction.Save1, false).Current.ToString() == "LeftControl+Alpha1", "factory reset after legacy override");
 factory.ResetPage(false, true);
 factory.Apply();

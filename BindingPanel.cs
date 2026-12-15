@@ -32,6 +32,9 @@ internal sealed class BindingPanel : IDisposable
     private InputHandler? input;
     private EventSystem? recordingEvents;
     private KeyCapture? capture;
+    private InputDeviceStyle padStyle;
+    private bool padSymbols;
+    private Action? refreshPadLabels;
     private Binding editing = null!;
     private float deadline;
     private GameManager? resume;
@@ -90,6 +93,11 @@ internal sealed class BindingPanel : IDisposable
         {
             Hide();
             return true;
+        }
+        if (refreshPadLabels != null && padStyle != InputManager.ActiveDevice.DeviceStyle)
+        {
+            padStyle = InputManager.ActiveDevice.DeviceStyle;
+            refreshPadLabels();
         }
         if (capture != null) PollCapture();
         else if (recordingEvents != null)
@@ -194,6 +202,8 @@ internal sealed class BindingPanel : IDisposable
         fleur = Object.Instantiate(ui.optionsMenuScreen.topFleur, root, false);
         var option = ui.audioMenuScreen.GetComponentsInChildren<MenuOptionHorizontal>(true)
             .First(item => item.optionText != null && item.leftCursor != null && item.rightCursor != null);
+        var font = option.optionText.font;
+        padSymbols = font != null && "×○□△".All(font.HasCharacter);
         for (int i = 0; i < rows.Length; i++) rows[i] = CreateRow(root, option);
         for (int i = 0; i < buttons.Length; i++) buttons[i] = CreateButton(root, options);
         foreach (var item in rows.Concat(buttons)) item.OnSelected += selected => lastFocus = selected;
@@ -254,6 +264,8 @@ internal sealed class BindingPanel : IDisposable
     private void Begin(string heading, string message = "")
     {
         blocked = Time.frameCount;
+        padStyle = InputManager.ActiveDevice.DeviceStyle;
+        refreshPadLabels = null;
         Write(title, heading);
         Write(detail, message);
         Write(status, bindings.Changed ? T("尚未应用", "Unsaved changes") : "");
@@ -307,6 +319,8 @@ internal sealed class BindingPanel : IDisposable
         catch (Exception error) { Fail(error); }
     }
 
+    private string KeyLabel(Shortcut shortcut) => shortcut.Label(padStyle, padSymbols);
+
     private void General(int focus = 0)
     {
         Begin(T("传送设置", "Teleport settings"));
@@ -316,9 +330,10 @@ internal sealed class BindingPanel : IDisposable
             int index = rowCount;
             Row(label, value, () => { }, Back, dir => { change(dir); General(index); });
         }
-        var shortcut = bindings.Get(ModAction.Panel, false).Draft.Label;
-        if (bindings.PadDraft) shortcut += "    " + bindings.Get(ModAction.Panel, true).Draft.Label;
-        Row(T("打开传送面板", "Open teleport panel"), shortcut, Travel, Back);
+        string PanelKeys() => bindings.Get(ModAction.Panel, false).Draft.Label() +
+            (bindings.PadDraft ? "    " + KeyLabel(bindings.Get(ModAction.Panel, true).Draft) : "");
+        Row(T("打开传送面板", "Open teleport panel"), PanelKeys(), Travel, Back);
+        refreshPadLabels = () => rows[0].SetValue(PanelKeys());
         Setting(T("地图图钉", "Map pins"), On(bindings.MapDraft), _ => bindings.MapDraft = !bindings.MapDraft);
         Setting(T("音效音量", "Sound volume"), $"{Math.Round(bindings.VolumeDraft * 100)}%",
             dir => bindings.VolumeDraft = Math.Clamp((float)Math.Round(bindings.VolumeDraft + dir * .1f, 2), 0, 1));
@@ -347,7 +362,9 @@ internal sealed class BindingPanel : IDisposable
         foreach (var action in TeleportBindings.Actions.Skip(index * PerPage).Take(PerPage))
         {
             var b = bindings.Get(action, pad);
-            Row(Name(action), b.Draft.Label, () => Edit(b), Parent);
+            var row = rows[rowCount];
+            Row(Name(action), KeyLabel(b.Draft), () => Edit(b), Parent);
+            if (pad) refreshPadLabels += () => row.SetValue(KeyLabel(b.Draft));
         }
         int pages = (TeleportBindings.Actions.Length + PerPage - 1) / PerPage;
         bool hasLegacy = bindings.HasCustomLegacy(pad);
@@ -367,7 +384,10 @@ internal sealed class BindingPanel : IDisposable
     private void Edit(Binding binding)
     {
         editing = binding;
-        Begin(Name(binding.Action), binding.Draft.Label);
+        Begin(Name(binding.Action));
+        void ShowKeys() => Write(detail, KeyLabel(binding.Draft));
+        ShowKeys();
+        if (binding.Pad) refreshPadLabels = ShowKeys;
         Button(T("更改", "Change"), 0, 70, 830, Record, ReturnToKeys);
         if (binding.Current != binding.Draft)
             Button(T("撤销", "Undo"), 0, -45, 830, () => SetDraft(binding.Current), ReturnToKeys);
@@ -406,9 +426,13 @@ internal sealed class BindingPanel : IDisposable
             return;
         }
         var record = capture!;
+        var previous = record.Preview;
         var result = record.Poll(bindings, editing, input!.inputActions);
-        if (record.Preview.Length > 0 && !detail.text.StartsWith(record.Preview, StringComparison.Ordinal))
-            Write(detail, record.Preview);
+        if (record.Preview != null && record.Preview != previous)
+        {
+            padStyle = InputManager.ActiveDevice.DeviceStyle;
+            Write(detail, KeyLabel(record.Preview));
+        }
         if (!record.TooMany && result == null) return;
         capture = null;
         deadline = Time.unscaledTime + .75f;

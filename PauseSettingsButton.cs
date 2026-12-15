@@ -81,8 +81,13 @@ internal sealed class PauseSettingsButton : MenuSelectable, ISubmitHandler, IPoi
         back = cancel;
         change = adjust;
         Write(caption, title);
-        if (value != null) Write(value, option);
+        SetValue(option);
         gameObject.SetActive(true);
+    }
+
+    internal void SetValue(string option)
+    {
+        if (value != null) Write(value, option);
     }
 
     internal void At(float x, float y, float width)

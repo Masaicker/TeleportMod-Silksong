@@ -49,7 +49,9 @@ internal sealed class TeleportBindings
 
         internal void ReadConfig()
         {
-            var original = string.Join("+", oldKeys.Select(k => k.Value));
+            // v1.2 的默认编号按当时文档里的键位解释。用户改过的字段仍按原值读取。
+            var original = string.Join("+", oldKeys.Select((k, i) =>
+                Pad && k.Value == (string)k.DefaultValue ? Factory.Keys[i].ToString() : k.Value));
             Original = oldKeys.Length == 0 ? Factory : Shortcut.Parse(original, Pad) ?? new Shortcut();
             var custom = Shortcut.Parse(Override.Value, Pad);
             Current = Draft = custom == null || custom.UnsafeSingleKey(Action) ? Original : custom;
@@ -100,18 +102,19 @@ internal sealed class TeleportBindings
         {
             Add(ModAction.Save1 + i, false, $"LeftControl+Alpha{i+1}", saveModifierKey, slots[i]);
             Add(ModAction.Load1 + i, false, $"LeftAlt+Alpha{i+1}", teleportModifierKey, slots[i]);
-            Add(ModAction.Save1 + i, true, $"LeftBumper+JoystickButton7+{padSlots[i].DefaultValue}", gamepadSaveModifier, gamepadSaveTrigger, padSlots[i]);
-            Add(ModAction.Load1 + i, true, $"LeftBumper+RightBumper+{padSlots[i].DefaultValue}", gamepadTeleportModifier1, gamepadTeleportModifier2, padSlots[i]);
+            string slot = i == 4 ? "Action1" : (string)padSlots[i].DefaultValue;
+            Add(ModAction.Save1 + i, true, $"LeftBumper+RightCommand+{slot}", gamepadSaveModifier, gamepadSaveTrigger, padSlots[i]);
+            Add(ModAction.Load1 + i, true, $"LeftBumper+RightBumper+{slot}", gamepadTeleportModifier1, gamepadTeleportModifier2, padSlots[i]);
         }
         Add(ModAction.Entry, false, "LeftAlt+Alpha6", resetModifierKey, safeRespawnKey);
         Add(ModAction.Rescue, false, "LeftAlt+Minus", resetModifierKey, hardcodedTeleportKey);
         Add(ModAction.Bench, false, "LeftAlt+Alpha7", teleportModifierKey, benchTeleportKey);
         Add(ModAction.Clear, false, "LeftAlt+Alpha0", resetModifierKey, resetAllKey);
         Add(ModAction.Quit, false, "LeftControl+F9");
-        Add(ModAction.Entry, true, "LeftBumper+RightBumper+JoystickButton3", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadSafeRespawnKey);
-        Add(ModAction.Rescue, true, "LeftBumper+RightBumper+JoystickButton2", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadHardcodedTeleportKey);
-        Add(ModAction.Bench, true, "LeftBumper+RightBumper+JoystickButton1", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadBenchTeleportKey);
-        Add(ModAction.Clear, true, "LeftBumper+JoystickButton6+JoystickButton7", gamepadClearAllModifier1, gamepadClearAllModifier2, gamepadClearAllTrigger);
+        Add(ModAction.Entry, true, "LeftBumper+RightBumper+Action4", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadSafeRespawnKey);
+        Add(ModAction.Rescue, true, "LeftBumper+RightBumper+Action3", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadHardcodedTeleportKey);
+        Add(ModAction.Bench, true, "LeftBumper+RightBumper+Action2", gamepadTeleportModifier1, gamepadTeleportModifier2, gamepadBenchTeleportKey);
+        Add(ModAction.Clear, true, "LeftBumper+LeftCommand+RightCommand", gamepadClearAllModifier1, gamepadClearAllModifier2, gamepadClearAllTrigger);
         Add(ModAction.Quit, true, "-");
         Add(ModAction.Panel, false, "F6");
         Add(ModAction.Panel, true, "LeftStickButton+RightStickButton");
