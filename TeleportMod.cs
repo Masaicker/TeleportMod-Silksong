@@ -12,7 +12,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 using static Words;
 
-[BepInPlugin("Mhz.TeleportMod", "Teleport Mod", "1.3.0")]
+[BepInPlugin("Mhz.TeleportMod", "Teleport Mod", "1.3.1")]
 public partial class TeleportMod : BaseUnityPlugin
 {
     public new static ManualLogSource? Logger;

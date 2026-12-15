@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using GlobalEnums;
 using UnityEngine;
 using static TeleportMod;
@@ -12,6 +13,11 @@ internal sealed class TeleportService
     private TeleportRequest? pending;
     private int currentEntryPointIndex;
     private string lastUsedScene = "";
+
+    // 早期游戏没有走上岸的方法，也不会逐帧锁定水面高度。
+    private static readonly MethodInfo? ExitSwimming = typeof(HeroWaterController)
+        .GetMethod(nameof(HeroWaterController.ExitedWaterWalking), Type.EmptyTypes);
+
     private static readonly Vector3[] NearbyOffsets =
     {
         new Vector3(0, 2), new Vector3(0, 4), new Vector3(-1, 2),
@@ -237,6 +243,10 @@ internal sealed class TeleportService
         if (hero == null || !Ready()) return;
         try
         {
+            // 先解除水面锁高，保留水域触发器状态，让同一水域内的落点能自然恢复游泳。
+            if (hero.cState.swimming && hero.TryGetComponent<HeroWaterController>(out var water) && water.IsInWater)
+                ExitSwimming?.Invoke(water, null);
+
             hero.transform.position = position;
             var body = hero.GetComponent<Rigidbody2D>();
             if (body != null) body.linearVelocity = Vector2.zero;

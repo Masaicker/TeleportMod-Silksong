@@ -1,3 +1,8 @@
+# v1.3.1
+
+* 修复游泳或水上冲刺时读取同一场景的陆地存点，角色被拉回水面的问题。已有存点无需重新保存。
+* Fixed a bug that pulled you back to the water when teleporting to land in the same room while swimming or dashing through water. Existing locations still work.
+
 # v1.3.0
 
 * 重做传送面板，分开显示快捷栏和「我的位置」。按 F6 或 L3 + R3 打开，保留 Ctrl + 反引号。
